@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>导体和绝缘体及其转化 - 交互式学习体验</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --neon-blue: #00f7ff;
+            --neon-purple: #b400ff;
+            --neon-green: #00ff41;
+            --neon-pink: #ff0080;
+            --dark-bg: #0a0a0f;
+            --dark-card: #1a1a2e;
+            --dark-border: #16213e;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: var(--dark-bg);
+            color: #ffffff;
+            overflow-x: hidden;
+            cursor: auto;
+        }
+
+        /* 在桌面设备上启用自定义光标 */
+        @media (min-width: 769px) {
+            body {
+                cursor: none;
+            }
+        }
+
+        .orbitron {
+            font-family: 'Orbitron', monospace;
+        }
+
+        /* 自定义光标 */
+        .cursor {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle, var(--neon-blue) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            mix-blend-mode: difference;
+            transition: transform 0.1s ease;
+        }
+
+        .cursor-trail {
+            position: fixed;
+            width: 4px;
+            height: 4px;
+            background: var(--neon-blue);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9998;
+            opacity: 0.7;
+        }
+
+        /* 动态背景 */
+        .bg-animated {
+            background: linear-gradient(45deg, #0a0a0f, #1a1a2e, #16213e);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* 粒子动画容器 */
+        #particles-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: var(--neon-blue);
+            border-radius: 50%;
+            animation: float 20s linear infinite;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* 霓虹效果 */
+        .neon-text {
+            text-shadow: 0 0 5px currentColor, 0 0 10px currentColor, 0 0 15px currentColor;
+        }
+
+        .neon-border {
+            border: 1px solid var(--neon-blue);
+            box-shadow: 0 0 10px var(--neon-blue), inset 0 0 10px var(--neon-blue);
+        }
+
+        .neon-glow {
+            box-shadow: 0 0 20px var(--neon-blue);
+        }
+
+        /* 玻璃形态效果 */
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* 实验卡片 */
+        .experiment-card {
+            background: linear-gradient(145deg, rgba(26, 26, 46, 0.8), rgba(22, 33, 62, 0.8));
+            border: 1px solid rgba(0, 247, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .experiment-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--neon-blue);
+            box-shadow: 0 20px 40px rgba(0, 247, 255, 0.2);
+        }
+
+        /* 进度指示器 */
+        .progress-bar {
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple));
+            height: 3px;
+            transition: width 0.3s ease;
+        }
+
+        /* 主题切换按钮 */
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: rgba(0, 247, 255, 0.1);
+            border: 1px solid var(--neon-blue);
+            border-radius: 50px;
+            padding: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            background: rgba(0, 247, 255, 0.2);
+            transform: scale(1.1);
+        }
+
+        /* 导航菜单 */
+        .nav-menu {
+            position: fixed;
+            top: 50%;
+            left: 20px;
+            transform: translateY(-50%);
+            z-index: 100;
+        }
+
+        .nav-item {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid var(--neon-blue);
+            margin: 15px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .nav-item.active {
+            background: var(--neon-blue);
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+
+        /* 实验数据可视化 */
+        .data-viz {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid var(--neon-green);
+        }
+
+        /* 动画类 */
+        .fade-in-up {
+            opacity: 0;
+            transform: translateY(50px);
+        }
+
+        .slide-in-left {
+            opacity: 0;
+            transform: translateX(-50px);
+        }
+
+        .slide-in-right {
+            opacity: 0;
+            transform: translateX(50px);
+        }
+
+        .scale-in {
+            opacity: 0;
+            transform: scale(0.8);
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .nav-menu {
+                display: none;
+            }
+            
+            .experiment-card {
+                margin: 10px 0;
+            }
+            
+            .cursor, .cursor-trail {
+                display: none;
+            }
+            
+            .timeline::before {
+                left: 20px;
+            }
+            
+            .timeline-item::before {
+                left: 20px;
+            }
+            
+            .timeline-content {
+                width: calc(100% - 60px);
+                margin-left: 60px !important;
+                margin-right: 0 !important;
+            }
+            
+            .text-6xl {
+                font-size: 3rem !important;
+            }
+            
+            .text-8xl {
+                font-size: 4rem !important;
+            }
+            
+            .text-2xl {
+                font-size: 1.5rem !important;
+            }
+            
+            .text-4xl {
+                font-size: 2rem !important;
+            }
+            
+            .text-5xl {
+                font-size: 2.5rem !important;
+            }
+        }
+
+        /* 科学史时间线 */
+        .timeline {
+            position: relative;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, var(--neon-blue), var(--neon-purple));
+            transform: translateX(-50%);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin: 40px 0;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--neon-blue);
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 20px var(--neon-blue);
+        }
+
+        .timeline-content {
+            width: 45%;
+            background: rgba(26, 26, 46, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 247, 255, 0.3);
+        }
+
+        .timeline-item:nth-child(odd) .timeline-content {
+            margin-left: auto;
+        }
+
+        .timeline-item:nth-child(even) .timeline-content {
+            margin-right: auto;
+        }
+
+        /* 交互按钮 */
+        .interactive-btn {
+            background: linear-gradient(45deg, var(--neon-blue), var(--neon-purple));
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .interactive-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(0, 247, 255, 0.5);
+        }
+
+        /* 游戏区域 */
+        .game-area {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            padding: 30px;
+            border: 2px solid var(--neon-green);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 65, 0.1), transparent);
+            animation: scan 3s infinite;
+        }
+
+        @keyframes scan {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        /* 实验器材 */
+        .equipment {
+            display: inline-block;
+            padding: 8px 16px;
+            margin: 5px;
+            background: rgba(180, 0, 255, 0.2);
+            border: 1px solid var(--neon-purple);
+            border-radius: 20px;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+        }
+
+        .equipment:hover {
+            background: rgba(180, 0, 255, 0.4);
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="bg-animated">
+    <!-- 自定义光标 -->
+    <div class="cursor"></div>
+    
+    <!-- 粒子动画容器 -->
+    <div id="particles-container"></div>
+
+    <!-- 主题切换按钮 -->
+    <div class="theme-toggle" onclick="toggleTheme()">
+        <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 2.25a.75.75 0 01.75.75v2.25a.75.75 0 01-1.5 0V3a.75.75 0 01.75-.75zM7.5 12a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM18.894 6.166a.75.75 0 00-1.06-1.06l-1.591 1.59a.75.75 0 101.06 1.061l1.591-1.59zM21.75 12a.75.75 0 01-.75.75h-2.25a.75.75 0 010-1.5H21a.75.75 0 01.75.75zM17.834 18.894a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 10-1.061 1.06l1.59 1.591zM12 18a.75.75 0 01.75.75V21a.75.75 0 01-1.5 0v-2.25A.75.75 0 0112 18zM7.758 17.303a.75.75 0 00-1.061-1.06l-1.591 1.59a.75.75 0 001.06 1.061l1.591-1.59zM6 12a.75.75 0 01-.75.75H3a.75.75 0 010-1.5h2.25A.75.75 0 016 12zM6.697 7.757a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 00-1.061 1.06l1.59 1.591z"/>
+        </svg>
+    </div>
+
+    <!-- 导航菜单 -->
+    <div class="nav-menu">
+        <div class="nav-item active" data-section="hero"></div>
+        <div class="nav-item" data-section="concepts"></div>
+        <div class="nav-item" data-section="experiments"></div>
+        <div class="nav-item" data-section="history"></div>
+        <div class="nav-item" data-section="applications"></div>
+        <div class="nav-item" data-section="game"></div>
+    </div>
+
+    <!-- 进度指示器 -->
+    <div class="fixed top-0 left-0 right-0 z-50">
+        <div class="progress-bar" style="width: 0%"></div>
+    </div>
+
+    <!-- 主要内容 -->
+    <main class="relative z-10">
+        <!-- 英雄区域 -->
+        <section id="hero" class="min-h-screen flex items-center justify-center relative">
+            <div class="text-center fade-in-up">
+                <h1 class="orbitron text-6xl md:text-8xl font-bold mb-6 neon-text" style="color: var(--neon-blue)">
+                    导体与绝缘体
+                </h1>
+                <h2 class="text-2xl md:text-4xl mb-8 neon-text" style="color: var(--neon-purple)">
+                    探索电流的神秘世界
+                </h2>
+                <p class="text-lg md:text-xl mb-12 max-w-2xl mx-auto opacity-80">
+                    通过九个精彩实验，深入了解材料的导电性能与温度的关系，揭开电学世界的奥秘
+                </p>
+                <button class="interactive-btn" onclick="scrollToSection('concepts')">
+                    开始探索
+                </button>
+            </div>
+            
+            <!-- 装饰性几何图形 -->
+            <div class="absolute inset-0 overflow-hidden pointer-events-none">
+                <div class="absolute top-1/4 left-1/4 w-32 h-32 border border-neon-blue opacity-20 rotate-45 animate-spin" style="animation-duration: 20s;"></div>
+                <div class="absolute bottom-1/4 right-1/4 w-24 h-24 border border-neon-purple opacity-20 rotate-12 animate-pulse"></div>
+            </div>
+        </section>
+
+        <!-- 基础概念区域 -->
+        <section id="concepts" class="min-h-screen py-20 px-4">
+            <div class="max-w-6xl mx-auto">
+                <h2 class="orbitron text-4xl md:text-5xl font-bold text-center mb-16 neon-text" style="color: var(--neon-green)">
+                    基础概念
+                </h2>
+                
+                <div class="grid md:grid-cols-2 gap-12 mb-16">
+                    <div class="glass rounded-2xl p-8 slide-in-left">
+                        <div class="text-center mb-6">
+                            <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-r from-blue-500 to-cyan-500 flex items-center justify-center text-2xl">
+                                ⚡
+                            </div>
+                            <h3 class="text-2xl font-bold mb-4" style="color: var(--neon-blue)">导体</h3>
+                        </div>
+                        <p class="text-lg mb-4">容易导电的物体</p>
+                        <div class="space-y-2">
+                            <div class="equipment">金属</div>
+                            <div class="equipment">石墨</div>
+                            <div class="equipment">人体</div>
+                            <div class="equipment">大地</div>
+                        </div>
+                    </div>
+                    
+                    <div class="glass rounded-2xl p-8 slide-in-right">
+                        <div class="text-center mb-6">
+                            <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-2xl">
+                                🛡️
+                            </div>
+                            <h3 class="text-2xl font-bold mb-4" style="color: var(--neon-purple)">绝缘体</h3>
+                        </div>
+                        <p class="text-lg mb-4">不容易导电的物体</p>
+                        <div class="space-y-2">
+                            <div class="equipment">橡胶</div>
+                            <div class="equipment">塑料</div>
+                            <div class="equipment">干燥木材</div>
+                            <div class="equipment">玻璃</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 温度影响规律 -->
+                <div class="glass rounded-2xl p-8 scale-in">
+                    <h3 class="text-2xl font-bold text-center mb-8" style="color: var(--neon-green)">温度对导电性的影响</h3>
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <div class="text-center">
+                            <div class="text-4xl mb-4">📉</div>
+                            <h4 class="text-xl font-bold mb-2" style="color: var(--neon-blue)">金属材料</h4>
+                            <p>导电性能随温度升高而<span class="text-red-400 font-bold">减弱</span></p>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-4xl mb-4">📈</div>
+                            <h4 class="text-xl font-bold mb-2" style="color: var(--neon-purple)">非金属材料</h4>
+                            <p>导电性能随温度升高而<span class="text-green-400 font-bold">增强</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 实验区域 -->
+        <section id="experiments" class="min-h-screen py-20 px-4">
+            <div class="max-w-7xl mx-auto">
+                <h2 class="orbitron text-4xl md:text-5xl font-bold text-center mb-16 neon-text" style="color: var(--neon-blue)">
+                    九大核心实验
+                </h2>
+                
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- 实验1 -->
+                    <div class="experiment-card rounded-2xl p-6 fade-in-up">
+                        <div class="text-center mb-4">
+                            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-r from-blue-500 to-cyan-500 flex items-center justify-center text-xl">
+                                🔧
+                            </div>
+                            <h3 class="text-xl font-bold" style="color: var(--neon-blue)">实验一：固体导电性</h3>
+                        </div>
+                        <p class="text-sm mb-4 opacity-80">检验不同固体材料的导电性能，观察灯泡亮度变化</p>
+                        <div class="mb-4">
+                            <strong>器材：</strong>
+                            <div class="equipment">示教板</div>
+                            <div class="equipment">固体材料</div>
+                        </div>
+                        <button class="interactive-btn w-full text-sm" onclick="showExperimentDetail(1)">
+                            查看详情
+                        </button>
+                    </div>
+
+                    <!-- 实验2 -->
+                    <div class="experiment-card rounded-2xl p-6 fade-in-up">
+                        <div class="text-center mb-4">
+                            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-xl">
+                                💧
+                            </div>
+                            <h3 class="text-xl font-bold" style="color: var(--neon-purple)">实验二：液体导电性</h3>
+                        </div>
+                        <p class="text-sm mb-4 opacity-80">检验各种液体的导电性能，探针逐槽测试</p>
+                        <div class="mb-4">
+                            <strong>器材：</strong>
+                            <div class="equipment">示教板</div>
+                            <div class="equipment">各种液体</div>
+                        </div>
+                        <button class="interactive-btn w-full text-sm" onclick="showExperimentDetail(2)">
+                            查看详情
+                        </button>
+                    </div>
+
+                    <!-- 实验3 -->
+                    <div class="experiment-card rounded-2xl p-6 fade-in-up">
+                        <div class="text-center mb-4">
+                            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-r from-red-500 to-orange-500 flex items-center justify-center text-xl">
+                                🔥
+                            </div>
+                            <h3 class="text-xl font-bold" style="color: var(--neon-pink)">实验三：金属与温度</h3>
+                        </div>
+                        <p class="text-sm mb-4 opacity-80">研究金属导电性能与温度的关系</p>
+                        <div class="mb-4">
+                            <strong>器材：</strong>
+                            <div class="equipment">打火机</div>
+                            <div class="equipment">金属丝</div>
+                        </div>
+                        <button class="interactive-btn w-full text-sm" onclick="showExperimentDetail(3)">
+                            查看详情
+                        </button>
+                    </div>
+
+                    <!-- 实验4 -->
+                    <div class="experiment-card rounded-2xl p-6 fade-in-up">
+                        <div class="text-center mb-4">
+                            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-r from-green-500 to-teal-500 flex items-center justify-center text-xl">
+                                🪟
+                            </div>
+                            <h3 class="text-xl font-bold" style="color: var(--neon-green)">实验四：玻璃与温度</h3>
+                        </div>
+                        <p class="text-sm mb-4 opacity-80">观察玻璃导电性能随温度的变化</p>
+                        <div class="mb-4">
+                            <strong>器材：</strong>
+                            <div class="equipment">酒精灯</div>
+                            <div class="equipment">玻璃柱</div>
+                        </div>
+                        <button class="interactive-btn w-full text-sm" onclick="showExperimentDetail(4)">
+                            查看详情
+                        </button>
+                    </div>
+
+                    <!-- 实验5 -->
+                    <div class="experiment-card rounded-2xl p-6 fade-in-up">
+                        <div class="text-center mb-4">
+                            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-r from-gray-600 to-gray-800 flex items-center justify-center text-xl">
+                                ⚫
+                            </div>
+                            <h3 class="text-xl font-bold" style="color: var(--neon-blue)">实验五：碳棒与温度</h3>
+                        </div>
+                        <p class="text-sm mb-4 opacity-80">检验碳棒导电性能与温度的关系</p>
+                        <div class="mb-4">
+                            <strong>器材：</strong>
+                            <div class="equipment">碳棒</div>
+                            <div class="equipment">干电池</div>
+                        </div>
+                        <button class="interactive-btn w-full text-sm" onclick="showExperimentDetail(5)">
+                            查看详情
+                        </button>
+                    </div>
+
+                    <!-- 实验6 -->
+                    <div class="experiment-card rounded-2xl p-6 fade-in-up">
+                        <div class="text-center mb-4">
+                            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-r from-yellow-500 to-amber-500 flex items-center justify-center text-xl">
+                                ✨
+                            </div>
+                            <h3 class="text-xl font-bold" style="color: var(--neon-purple)">实验六：碳粒闪光</h3>
+                        </div>
+                        <p class="text-sm mb-4 opacity-80">观察碳粒间跳跃的电火花现象</p>
+                        <div class="mb-4">
+                            <strong>器材：</strong>
+                            <div class="equipment">碳粉</div>
+                            <div class="equipment">电源</div>
+                        </div>
+                        <button class="interactive-btn w-full text-sm" onclick="showExperimentDetail(6)">
+                            查看详情
+                        </button>
+                    </div>
+
+                    <!-- 实验7 -->
+                    <div class="experiment-card rounded-2xl p-6 fade-in-up">
+                        <div class="text-center mb-4">
+                            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 flex items-center justify-center text-xl">
+                                🔩
+                            </div>
+                            <h3 class="text-xl font-bold" style="color: var(--neon-pink)">实验七：钢锉闪光</h3>
+                        </div>
+                        <p class="text-sm mb-4 opacity-80">在钢锉表面产生闪闪的火花</p>
+                        <div class="mb-4">
+                            <strong>器材：</strong>
+                            <div class="equipment">钢锉</div>
+                            <div class="equipment">导线</div>
+                        </div>
+                        <button class="interactive-btn w-full text-sm" onclick="showExperimentDetail(7)">
+                            查看详情
+                        </button>
+                    </div>
+
+                    <!-- 实验8 -->
+                    <div class="experiment-card rounded-2xl p-6 fade-in-up">
+                        <div class="text-center mb-4">
+                            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-r from-red-600 to-pink-600 flex items-center justify-center text-xl">
+                                🌡️
+                            </div>
+                            <h3 class="text-xl font-bold" style="color: var(--neon-green)">实验八：电生热光</h3>
+                        </div>
+                        <p class="text-sm mb-4 opacity-80">观察电阻丝产生的热量和光线</p>
+                        <div class="mb-4">
+                            <strong>器材：</strong>
+                            <div class="equipment">电阻丝</div>
+                            <div class="equipment">低压电源</div>
+                        </div>
+                        <button class="interactive-btn w-full text-sm" onclick="showExperimentDetail(8)">
+                            查看详情
+                        </button>
+                    </div>
+
+                    <!-- 实验9 -->
+                    <div class="experiment-card rounded-2xl p-6 fade-in-up">
+                        <div class="text-center mb-4">
+                            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 flex items-center justify-center text-xl">
+                                💡
+                            </div>
+                            <h3 class="text-xl font-bold" style="color: var(--neon-blue)">实验九：弧光灯</h3>
+                        </div>
+                        <p class="text-sm mb-4 opacity-80">制作简易弧光灯，观察电弧光现象</p>
+                        <div class="mb-4">
+                            <strong>器材：</strong>
+                            <div class="equipment">碳棒</div>
+                            <div class="equipment">直流电源</div>
+                        </div>
+                        <button class="interactive-btn w-full text-sm" onclick="showExperimentDetail(9)">
+                            查看详情
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 科学史区域 -->
+        <section id="history" class="min-h-screen py-20 px-4">
+            <div class="max-w-4xl mx-auto">
+                <h2 class="orbitron text-4xl md:text-5xl font-bold text-center mb-16 neon-text" style="color: var(--neon-purple)">
+                    照明发展史
+                </h2>
+                
+                <div class="timeline">
+                    <div class="timeline-item fade-in-up">
+                        <div class="timeline-content">
+                            <h3 class="text-xl font-bold mb-2" style="color: var(--neon-blue)">1802年</h3>
+                            <h4 class="text-lg font-semibold mb-2">雅布洛奇科夫电烛</h4>
+                            <p class="text-sm opacity-80">世界上最早利用电流发光的装置，但消耗电能多，发热大，光线刺眼</p>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item fade-in-up">
+                        <div class="timeline-content">
+                            <h3 class="text-xl font-bold mb-2" style="color: var(--neon-green)">1840年</h3>
+                            <h4 class="text-lg font-semibold mb-2">格罗夫真空灯泡</h4>
+                            <p class="text-sm opacity-80">英国人格罗夫把白金丝密封在真空玻璃泡中，发出柔和光线</p>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item fade-in-up">
+                        <div class="timeline-content">
+                            <h3 class="text-xl font-bold mb-2" style="color: var(--neon-pink)">1879年</h3>
+                            <h4 class="text-lg font-semibold mb-2">爱迪生碳丝灯</h4>
+                            <p class="text-sm opacity-80">用棉线制成碳丝做灯丝，寿命达几百个小时</p>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item fade-in-up">
+                        <div class="timeline-content">
+                            <h3 class="text-xl font-bold mb-2" style="color: var(--neon-blue)">1880年</h3>
+                            <h4 class="text-lg font-semibold mb-2">碳化竹丝灯</h4>
+                            <p class="text-sm opacity-80">爱迪生发明竹丝灯，连续使用一千多小时，迅速推广</p>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item fade-in-up">
+                        <div class="timeline-content">
+                            <h3 class="text-xl font-bold mb-2" style="color: var(--neon-purple)">1909年</h3>
+                            <h4 class="text-lg font-semibold mb-2">钨丝白炽灯</h4>
+                            <p class="text-sm opacity-80">贾斯脱发明拉制钨丝灯泡，性能进一步提高</p>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item fade-in-up">
+                        <div class="timeline-content">
+                            <h3 class="text-xl font-bold mb-2" style="color: var(--neon-green)">1913年</h3>
+                            <h4 class="text-lg font-semibold mb-2">螺旋钨丝灯</h4>
+                            <p class="text-sm opacity-80">朗缪尔发明螺旋钨丝灯并充入惰性气体，大大提高使用价值</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 应用区域 -->
+        <section id="applications" class="min-h-screen py-20 px-4">
+            <div class="max-w-6xl mx-auto">
+                <h2 class="orbitron text-4xl md:text-5xl font-bold text-center mb-16 neon-text" style="color: var(--neon-green)">
+                    现代应用
+                </h2>
+                
+                <div class="grid md:grid-cols-2 gap-12">
+                    <!-- 霓虹灯原理 -->
+                    <div class="glass rounded-2xl p-8 scale-in">
+                        <h3 class="text-2xl font-bold mb-6 text-center" style="color: var(--neon-pink)">霓虹灯的秘密</h3>
+                        <div class="mb-6">
+                            <div class="w-full h-40 bg-gradient-to-r from-red-500 via-yellow-500 via-green-500 via-blue-500 to-purple-500 rounded-lg opacity-60 animate-pulse"></div>
+                        </div>
+                        <div class="space-y-4">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-4 h-4 bg-orange-500 rounded-full"></div>
+                                <span>氖气 → 橘红色光</span>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <div class="w-4 h-4 bg-blue-400 rounded-full"></div>
+                                <span>氩气 → 蓝灰色光</span>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <div class="w-4 h-4 bg-pink-400 rounded-full"></div>
+                                <span>氦氖混合 → 粉红色光</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 电灯类型对比 -->
+                    <div class="glass rounded-2xl p-8 scale-in">
+                        <h3 class="text-2xl font-bold mb-6 text-center" style="color: var(--neon-blue)">电灯类型对比</h3>
+                        <div class="space-y-6">
+                            <div class="border-l-4 border-yellow-500 pl-4">
+                                <h4 class="font-bold text-yellow-400">白炽灯（玻璃泡）</h4>
+                                <p class="text-sm opacity-80">发出微黄色光，温度高，能耗大</p>
+                            </div>
+                            <div class="border-l-4 border-blue-500 pl-4">
+                                <h4 class="font-bold text-blue-400">荧光灯（玻璃管）</h4>
+                                <p class="text-sm opacity-80">发出白色光，温度低，节能环保</p>
+                            </div>
+                        </div>
+                        
+                        <!-- 数据可视化 -->
+                        <div class="mt-8">
+                            <div class="relative" style="height: 200px;">
+                                <canvas id="lightChart" class="w-full h-full"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 小学生问题解答区域 -->
+        <section class="py-20 px-4 bg-gradient-to-br from-purple-900/20 to-pink-900/20">
+            <div class="max-w-4xl mx-auto">
+                <h2 class="orbitron text-4xl md:text-5xl font-bold text-center mb-16 neon-text" style="color: var(--neon-pink)">
+                    小学生问题解答
+                </h2>
+                
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="glass rounded-2xl p-8 scale-in">
+                        <h3 class="text-xl font-bold mb-4" style="color: var(--neon-blue)">问题一</h3>
+                        <blockquote class="border-l-4 border-blue-500 pl-4 mb-4 italic">
+                            "我家的电灯泡经常在开灯瞬间烧坏，这是为什么？"
+                        </blockquote>
+                        <div class="bg-black/30 rounded-lg p-4">
+                            <h4 class="font-bold text-green-400 mb-2">科学解答：</h4>
+                            <p class="text-sm leading-relaxed">
+                                灯泡冷态时钨丝电阻很小，开灯瞬间电流特别大，对灯丝产生强烈冲击。
+                                就像人突然从静止状态剧烈运动一样，容易受伤。随着温度升高，电阻增大，电流才会恢复正常。
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="glass rounded-2xl p-8 scale-in">
+                        <h3 class="text-xl font-bold mb-4" style="color: var(--neon-purple)">问题二</h3>
+                        <blockquote class="border-l-4 border-purple-500 pl-4 mb-4 italic">
+                            "为什么白炽灯发黄光很烫，荧光灯发白光不太烫？"
+                        </blockquote>
+                        <div class="bg-black/30 rounded-lg p-4">
+                            <h4 class="font-bold text-green-400 mb-2">科学解答：</h4>
+                            <p class="text-sm leading-relaxed">
+                                白炽灯通过加热钨丝发光，大部分能量变成热；
+                                荧光灯通过气体放电激发荧光粉发光，能量利用率更高，发热少。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 互动游戏区域 -->
+        <section id="game" class="min-h-screen py-20 px-4">
+            <div class="max-w-4xl mx-auto">
+                <h2 class="orbitron text-4xl md:text-5xl font-bold text-center mb-16 neon-text" style="color: var(--neon-blue)">
+                    互动学习游戏
+                </h2>
+                
+                <div class="game-area">
+                    <h3 class="text-2xl font-bold mb-8 text-center" style="color: var(--neon-green)">材料导电性分类挑战</h3>
+                    
+                    <div class="grid md:grid-cols-2 gap-8 mb-8">
+                        <div class="glass rounded-xl p-6">
+                            <h4 class="text-xl font-bold mb-4 text-center" style="color: var(--neon-blue)">导体</h4>
+                            <div id="conductor-zone" class="min-h-32 border-2 border-dashed border-blue-500 rounded-lg p-4 transition-all duration-300">
+                                <p class="text-center text-sm opacity-60">拖拽导体材料到这里</p>
+                            </div>
+                        </div>
+                        
+                        <div class="glass rounded-xl p-6">
+                            <h4 class="text-xl font-bold mb-4 text-center" style="color: var(--neon-purple)">绝缘体</h4>
+                            <div id="insulator-zone" class="min-h-32 border-2 border-dashed border-purple-500 rounded-lg p-4 transition-all duration-300">
+                                <p class="text-center text-sm opacity-60">拖拽绝缘体材料到这里</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center mb-8">
+                        <h4 class="text-lg font-bold mb-4">材料库</h4>
+                        <div id="material-bank" class="flex flex-wrap justify-center gap-3">
+                            <div class="material-item" data-type="conductor">铜丝</div>
+                            <div class="material-item" data-type="insulator">橡胶</div>
+                            <div class="material-item" data-type="conductor">铁钉</div>
+                            <div class="material-item" data-type="insulator">塑料</div>
+                            <div class="material-item" data-type="conductor">石墨</div>
+                            <div class="material-item" data-type="insulator">玻璃</div>
+                            <div class="material-item" data-type="conductor">铝箔</div>
+                            <div class="material-item" data-type="insulator">陶瓷</div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center">
+                        <div id="game-score" class="text-2xl font-bold mb-4" style="color: var(--neon-green)">得分: 0</div>
+                        <button class="interactive-btn" onclick="resetGame()">重新开始</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 页脚作者信息 -->
+        <footer class="py-20 text-center">
+            <div class="glass rounded-2xl p-8 max-w-md mx-auto">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-2xl">
+                    👩‍🏫
+                </div>
+                <h3 class="text-xl font-bold mb-2" style="color: var(--neon-purple)">作者</h3>
+                <p class="text-lg font-semibold">蒋佳佳</p>
+                <p class="text-sm opacity-80 mt-2">实验设计与教具制作课程</p>
+            </div>
+        </footer>
+    </main>
+
+    <!-- 实验详情模态框 -->
+    <div id="experiment-modal" class="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="glass rounded-2xl p-8 max-w-2xl w-full max-h-90vh overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h3 id="modal-title" class="text-2xl font-bold"></h3>
+                <button onclick="closeExperimentModal()" class="text-2xl hover:text-red-400 transition-colors">×</button>
+            </div>
+            <div id="modal-content"></div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let gameScore = 0;
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                initParticles();
+                initCustomCursor();
+                initScrollAnimations();
+                initNavigation();
+                initGame();
+                // 延迟初始化图表，确保Chart.js完全加载
+                setTimeout(initChart, 1000);
+            } catch (error) {
+                console.error('Initialization error:', error);
+            }
+        });
+
+        // 粒子系统
+        function initParticles() {
+            const container = document.getElementById('particles-container');
+            const particleCount = 50;
+            
+            for (let i = 0; i < particleCount; i++) {
+                createParticle(container);
+            }
+            
+            setInterval(() => {
+                if (container.children.length < particleCount) {
+                    createParticle(container);
+                }
+            }, 2000);
+        }
+
+        function createParticle(container) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.animationDelay = Math.random() * 20 + 's';
+            particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+            
+            const colors = ['var(--neon-blue)', 'var(--neon-purple)', 'var(--neon-green)', 'var(--neon-pink)'];
+            particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+            
+            container.appendChild(particle);
+            
+            // 移除完成动画的粒子
+            setTimeout(() => {
+                if (particle.parentNode) {
+                    particle.parentNode.removeChild(particle);
+                }
+            }, 25000);
+        }
+
+        // 自定义光标
+        function initCustomCursor() {
+            // 只在桌面设备上启用自定义光标
+            if (window.innerWidth <= 768) {
+                return;
+            }
+            
+            const cursor = document.querySelector('.cursor');
+            const trails = [];
+            
+            if (!cursor) return;
+            
+            // 创建光标轨迹
+            for (let i = 0; i < 5; i++) {
+                const trail = document.createElement('div');
+                trail.className = 'cursor-trail';
+                document.body.appendChild(trail);
+                trails.push(trail);
+            }
+            
+            let mouseX = 0, mouseY = 0;
+            
+            document.addEventListener('mousemove', (e) => {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+                
+                cursor.style.left = mouseX + 'px';
+                cursor.style.top = mouseY + 'px';
+                
+                // 轨迹跟随
+                trails.forEach((trail, index) => {
+                    setTimeout(() => {
+                        if (trail) {
+                            trail.style.left = mouseX + 'px';
+                            trail.style.top = mouseY + 'px';
+                        }
+                    }, index * 100);
+                });
+            });
+        }
+
+        // 滚动动画
+        function initScrollAnimations() {
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: '0px 0px -100px 0px'
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const element = entry.target;
+                        
+                        if (element.classList.contains('fade-in-up')) {
+                            gsap.to(element, {duration: 1, opacity: 1, y: 0, ease: "power2.out"});
+                        } else if (element.classList.contains('slide-in-left')) {
+                            gsap.to(element, {duration: 1, opacity: 1, x: 0, ease: "power2.out"});
+                        } else if (element.classList.contains('slide-in-right')) {
+                            gsap.to(element, {duration: 1, opacity: 1, x: 0, ease: "power2.out"});
+                        } else if (element.classList.contains('scale-in')) {
+                            gsap.to(element, {duration: 1, opacity: 1, scale: 1, ease: "power2.out"});
+                        }
+                    }
+                });
+            }, observerOptions);
+
+            document.querySelectorAll('.fade-in-up, .slide-in-left, .slide-in-right, .scale-in').forEach(el => {
+                observer.observe(el);
+            });
+
+            // 进度条更新
+            window.addEventListener('scroll', updateProgressBar);
+        }
+
+        function updateProgressBar() {
+            const scrollProgress = (window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100;
+            document.querySelector('.progress-bar').style.width = scrollProgress + '%';
+        }
+
+        // 导航系统
+        function initNavigation() {
+            const navItems = document.querySelectorAll('.nav-item');
+            const sections = ['hero', 'concepts', 'experiments', 'history', 'applications', 'game'];
+            
+            navItems.forEach((item, index) => {
+                item.addEventListener('click', () => {
+                    scrollToSection(sections[index]);
+                });
+            });
+
+            // 滚动时更新导航
+            window.addEventListener('scroll', () => {
+                let current = '';
+                sections.forEach(section => {
+                    const element = document.getElementById(section);
+                    const rect = element.getBoundingClientRect();
+                    if (rect.top <= 100) {
+                        current = section;
+                    }
+                });
+
+                navItems.forEach((item, index) => {
+                    item.classList.toggle('active', sections[index] === current);
+                });
+            });
+        }
+
+        function scrollToSection(sectionId) {
+            const element = document.getElementById(sectionId);
+            element.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
+        }
+
+        // 游戏逻辑
+        function initGame() {
+            const materialBank = document.getElementById('material-bank');
+            const conductorZone = document.getElementById('conductor-zone');
+            const insulatorZone = document.getElementById('insulator-zone');
+            
+            // 拖拽功能
+            if (materialBank) {
+                materialBank.addEventListener('dragstart', (e) => {
+                    if (e.target.classList.contains('material-item')) {
+                        try {
+                            e.dataTransfer.setData('text/plain', JSON.stringify({
+                                text: e.target.textContent,
+                                type: e.target.dataset.type
+                            }));
+                        } catch (error) {
+                            console.error('Drag start error:', error);
+                        }
+                    }
+                });
+            }
+            
+            [conductorZone, insulatorZone].forEach(zone => {
+                zone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    zone.style.backgroundColor = 'rgba(0, 247, 255, 0.1)';
+                });
+                
+                zone.addEventListener('dragleave', (e) => {
+                    zone.style.backgroundColor = '';
+                });
+                
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    zone.style.backgroundColor = '';
+                    
+                    try {
+                        const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+                        const isCorrect = (zone.id === 'conductor-zone' && data.type === 'conductor') ||
+                                        (zone.id === 'insulator-zone' && data.type === 'insulator');
+                        
+                        if (isCorrect) {
+                            addMaterialToZone(zone, data.text, true);
+                            updateGameScore(10);
+                        } else {
+                            addMaterialToZone(zone, data.text, false);
+                            updateGameScore(-5);
+                        }
+                    } catch (error) {
+                        console.error('拖拽数据解析错误:', error);
+                    }
+                });
+            });
+            
+            // 使材料可拖拽
+            materialBank.querySelectorAll('.material-item').forEach(item => {
+                item.draggable = true;
+                item.style.cursor = 'grab';
+            });
+        }
+
+        function addMaterialToZone(zone, text, isCorrect) {
+            const item = document.createElement('div');
+            item.textContent = text;
+            item.className = `equipment ${isCorrect ? 'correct' : 'incorrect'}`;
+            item.style.backgroundColor = isCorrect ? 'rgba(0, 255, 65, 0.2)' : 'rgba(255, 0, 128, 0.2)';
+            item.style.borderColor = isCorrect ? 'var(--neon-green)' : 'var(--neon-pink)';
+            
+            zone.appendChild(item);
+            
+            // 移除占位符文本
+            const placeholder = zone.querySelector('p');
+            if (placeholder) {
+                placeholder.style.display = 'none';
+            }
+        }
+
+        function updateGameScore(points) {
+            gameScore = Math.max(0, gameScore + points);
+            document.getElementById('game-score').textContent = `得分: ${gameScore}`;
+            
+            // 分数动画
+            gsap.fromTo('#game-score', 
+                {scale: 1.2, color: points > 0 ? 'var(--neon-green)' : 'var(--neon-pink)'}, 
+                {scale: 1, color: 'var(--neon-green)', duration: 0.5}
+            );
+        }
+
+        function resetGame() {
+            gameScore = 0;
+            document.getElementById('game-score').textContent = '得分: 0';
+            
+            // 清空分类区域
+            ['conductor-zone', 'insulator-zone'].forEach(zoneId => {
+                const zone = document.getElementById(zoneId);
+                zone.innerHTML = '<p class="text-center text-sm opacity-60">拖拽' + 
+                    (zoneId === 'conductor-zone' ? '导体' : '绝缘体') + '材料到这里</p>';
+            });
+        }
+
+        // 图表初始化
+        function initChart() {
+            try {
+                const canvas = document.getElementById('lightChart');
+                if (!canvas) {
+                    console.warn('Chart canvas not found');
+                    return;
+                }
+                
+                const ctx = canvas.getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['白炽灯', '荧光灯'],
+                        datasets: [{
+                            label: '能耗对比 (瓦特)',
+                            data: [60, 15],
+                            backgroundColor: [
+                                'rgba(255, 193, 7, 0.8)',
+                                'rgba(0, 123, 255, 0.8)'
+                            ],
+                            borderColor: [
+                                'rgba(255, 193, 7, 1)',
+                                'rgba(0, 123, 255, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                labels: {
+                                    color: '#ffffff',
+                                    font: {
+                                        family: 'Noto Sans SC'
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    color: '#ffffff',
+                                    font: {
+                                        family: 'Noto Sans SC'
+                                    }
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.1)'
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    color: '#ffffff',
+                                    font: {
+                                        family: 'Noto Sans SC'
+                                    }
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.1)'
+                                }
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Chart initialization failed:', error);
+            }
+        }
+
+        // 主题切换
+        function toggleTheme() {
+            // 这里可以添加浅色模式的切换逻辑
+            const body = document.body;
+            body.style.filter = body.style.filter === 'invert(1) hue-rotate(180deg)' ? '' : 'invert(1) hue-rotate(180deg)';
+        }
+
+        // 实验详情
+        function showExperimentDetail(experimentNumber) {
+            const modal = document.getElementById('experiment-modal');
+            const title = document.getElementById('modal-title');
+            const content = document.getElementById('modal-content');
+            
+            if (!modal || !title || !content) {
+                console.error('Modal elements not found');
+                return;
+            }
+            
+            const experiments = {
+                1: {
+                    title: '实验一：检验固体导电性能',
+                    content: `
+                        <div class="space-y-4">
+                            <h4 class="text-lg font-bold" style="color: var(--neon-blue)">实验目的</h4>
+                            <p>检验不同固体材料的导电性能，观察电流通过不同材料时灯泡的亮度变化。</p>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-green)">实验器材</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="equipment">示教板1块（自制）</span>
+                                <span class="equipment">各种固体材料</span>
+                                <span class="equipment">小灯泡</span>
+                                <span class="equipment">导线</span>
+                            </div>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-purple)">实验步骤</h4>
+                            <ol class="list-decimal list-inside space-y-2">
+                                <li>将示教板连接好电路</li>
+                                <li>分别将不同材料放在A、B之间</li>
+                                <li>观察小灯泡的亮度变化</li>
+                                <li>记录实验现象</li>
+                            </ol>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-pink)">实验现象</h4>
+                            <p>灯泡越亮，表明材料的导电性能越好。金属材料使灯泡明亮，塑料等材料灯泡不亮。</p>
+                        </div>
+                    `
+                },
+                2: {
+                    title: '实验二：检验液体导电性能',
+                    content: `
+                        <div class="space-y-4">
+                            <h4 class="text-lg font-bold" style="color: var(--neon-blue)">实验目的</h4>
+                            <p>检验各种液体的导电性能，了解液体导电的差异。</p>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-green)">实验器材</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="equipment">示教板1块（自制）</span>
+                                <span class="equipment">各种液体</span>
+                                <span class="equipment">探针</span>
+                                <span class="equipment">液槽</span>
+                            </div>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-purple)">实验步骤</h4>
+                            <ol class="list-decimal list-inside space-y-2">
+                                <li>将各种液体分别倒入液槽中</li>
+                                <li>手持探针逐槽试验</li>
+                                <li>观察小灯泡亮度及变化情况</li>
+                                <li>比较不同液体的导电性</li>
+                            </ol>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-pink)">注意事项</h4>
+                            <p>每槽都倒入同一种液体，避免混合影响实验结果。</p>
+                        </div>
+                    `
+                },
+                3: {
+                    title: '实验三：金属导电性能与温度关系',
+                    content: `
+                        <div class="space-y-4">
+                            <h4 class="text-lg font-bold" style="color: var(--neon-blue)">实验目的</h4>
+                            <p>研究金属材料的导电性能随温度变化的规律。</p>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-green)">实验器材</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="equipment">示教板1块</span>
+                                <span class="equipment">打火机1个</span>
+                                <span class="equipment">金属丝若干</span>
+                                <span class="equipment">电键S</span>
+                            </div>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-purple)">实验现象</h4>
+                            <p>加热时灯泡亮度减弱，停止加热后亮度增强，说明金属导电性随温度升高而减弱。</p>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-pink)">思考问题</h4>
+                            <p>为什么要把电阻丝绕成弹簧状？</p>
+                            <p class="text-sm opacity-80">答：增加电阻丝的长度，使电阻变化更明显，同时便于观察。</p>
+                        </div>
+                    `
+                },
+                4: {
+                    title: '实验四：玻璃导电性能与温度关系',
+                    content: `
+                        <div class="space-y-4">
+                            <h4 class="text-lg font-bold" style="color: var(--neon-blue)">实验目的</h4>
+                            <p>观察玻璃材料的导电性能随温度变化的规律。</p>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-green)">实验器材</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="equipment">示教板1块</span>
+                                <span class="equipment">酒精灯1盏</span>
+                                <span class="equipment">打火机1个</span>
+                                <span class="equipment">玻璃柱</span>
+                            </div>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-purple)">实验现象</h4>
+                            <p>加热时玻璃变红，电灯逐渐变亮；停止加热后，随着温度降低，电灯又变暗直至熄灭。</p>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-pink)">结论</h4>
+                            <p>非金属材料的导电性能随温度升高而增强。</p>
+                        </div>
+                    `
+                },
+                5: {
+                    title: '实验五：碳棒导电性能与温度关系',
+                    content: `
+                        <div class="space-y-4">
+                            <h4 class="text-lg font-bold" style="color: var(--neon-blue)">实验目的</h4>
+                            <p>验证碳材料导电性能与温度的关系。</p>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-green)">实验器材</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="equipment">碳棒1根</span>
+                                <span class="equipment">干电池2节</span>
+                                <span class="equipment">打火机1个</span>
+                                <span class="equipment">小灯泡1个</span>
+                            </div>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-purple)">实验现象</h4>
+                            <p>常温下灯泡不发光，加热碳棒后灯泡逐渐变亮，停止加热后又逐渐变暗至熄灭。</p>
+                        </div>
+                    `
+                },
+                6: {
+                    title: '实验六：碳粒间的闪光',
+                    content: `
+                        <div class="space-y-4">
+                            <h4 class="text-lg font-bold" style="color: var(--neon-blue)">实验目的</h4>
+                            <p>观察空气导电现象，理解气体在特定条件下也能导电。</p>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-green)">实验器材</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="equipment">木板1块</span>
+                                <span class="equipment">实验电源1台</span>
+                                <span class="equipment">导线2条</span>
+                                <span class="equipment">碳粉适量</span>
+                            </div>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-purple)">现象原理</h4>
+                            <p>碳粉受热产生"碳蒸汽"，使部分空气变成不连续导体，形成跳跃的电火花。</p>
+                        </div>
+                    `
+                },
+                7: {
+                    title: '实验七：钢锉上的闪光',
+                    content: `
+                        <div class="space-y-4">
+                            <h4 class="text-lg font-bold" style="color: var(--neon-blue)">实验目的</h4>
+                            <p>进一步验证气体导电现象。</p>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-green)">实验器材</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="equipment">钢锉1把</span>
+                                <span class="equipment">干电池4节</span>
+                                <span class="equipment">导线2条</span>
+                            </div>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-purple)">操作方法</h4>
+                            <p>手持导线在钢锉上慢慢移动，接触处会发出闪闪火花。</p>
+                        </div>
+                    `
+                },
+                8: {
+                    title: '实验八：电产生热、光实验',
+                    content: `
+                        <div class="space-y-4">
+                            <h4 class="text-lg font-bold" style="color: var(--neon-blue)">实验目的</h4>
+                            <p>观察电能转化为热能和光能的过程。</p>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-green)">实验器材</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="equipment">电阻丝1根</span>
+                                <span class="equipment">低压电源1台</span>
+                                <span class="equipment">导线2根</span>
+                                <span class="equipment">开关1个</span>
+                            </div>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-purple)">电压与现象</h4>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li>3伏：微微生热</li>
+                                <li>6伏：产热较多，发出微红光</li>
+                                <li>9伏：大量产热，发出近似白光</li>
+                            </ul>
+                        </div>
+                    `
+                },
+                9: {
+                    title: '实验九：简易弧光灯（电烛）',
+                    content: `
+                        <div class="space-y-4">
+                            <h4 class="text-lg font-bold" style="color: var(--neon-blue)">实验目的</h4>
+                            <p>制作简易弧光灯，了解电弧光的产生原理。</p>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-green)">实验器材</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="equipment">废电池碳棒2根</span>
+                                <span class="equipment">铜导线2条</span>
+                                <span class="equipment">直流电源1台</span>
+                            </div>
+                            
+                            <h4 class="text-lg font-bold" style="color: var(--neon-purple)">原理说明</h4>
+                            <p>两尖端接触处电阻很大，产生大量热，使碳变成碳蒸气。拉开缝隙后，碳蒸气使电流能够通过，发出电弧光。</p>
+                        </div>
+                    `
+                }
+            };
+            
+            if (experiments[experimentNumber]) {
+                title.textContent = experiments[experimentNumber].title;
+                content.innerHTML = experiments[experimentNumber].content;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeExperimentModal() {
+            const modal = document.getElementById('experiment-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // 添加样式类
+        const style = document.createElement('style');
+        style.textContent = `
+            .material-item {
+                background: rgba(0, 247, 255, 0.2);
+                border: 1px solid var(--neon-blue);
+                padding: 8px 16px;
+                border-radius: 20px;
+                cursor: grab;
+                transition: all 0.3s ease;
+                user-select: none;
+            }
+            
+            .material-item:hover {
+                background: rgba(0, 247, 255, 0.4);
+                transform: scale(1.05);
+            }
+            
+            .material-item:active {
+                cursor: grabbing;
+                transform: scale(0.95);
+            }
+            
+            .correct {
+                animation: correctPulse 1s ease;
+            }
+            
+            .incorrect {
+                animation: incorrectShake 0.5s ease;
+            }
+            
+            @keyframes correctPulse {
+                0% { transform: scale(1); }
+                50% { transform: scale(1.1); box-shadow: 0 0 20px var(--neon-green); }
+                100% { transform: scale(1); }
+            }
+            
+            @keyframes incorrectShake {
+                0%, 100% { transform: translateX(0); }
+                25% { transform: translateX(-10px); }
+                75% { transform: translateX(10px); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
